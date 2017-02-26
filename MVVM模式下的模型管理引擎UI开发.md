@@ -18,8 +18,7 @@
 # NotifyPropertyBase类
 
 目的是绑定数据属性。这个类的作用是实现了INotifyPropertyChanged接口，WPF中类要实现这个接口，其属性成员才具备通知UI的能力
-
-`
+```
 public class NotifyPropertyBase : INotifyPropertyChanged
     {
         #region INotifyPropertyChanged
@@ -33,7 +32,108 @@ public class NotifyPropertyBase : INotifyPropertyChanged
         public event PropertyChangedEventHandler PropertyChanged;
         #endregion
     }
+```
+# SimpleCommand类
+目的是绑定命令属性。这个类的作用是实现了ICommand接口，WPF中实现了ICommand接口的类，才能作为命令绑定到UI。
+```
+using System;
+using System.Windows.Input;
 
-`
+namespace MetroDemo.Models
+{
+    public class SimpleCommand : ICommand
+    {
+        public Predicate<object> CanExecuteDelegate { get; set; }
+        public Action<object> ExecuteDelegate { get; set; }
+
+        public bool CanExecute(object parameter)
+        {
+            if (CanExecuteDelegate != null)
+                return CanExecuteDelegate(parameter);
+            return true; // if there is no can execute default to true
+        }
+
+        public event EventHandler CanExecuteChanged
+        {
+            add { CommandManager.RequerySuggested += value; }
+            remove { CommandManager.RequerySuggested -= value; }
+        }
+
+        public void Execute(object parameter)
+        {
+            if (ExecuteDelegate != null)
+                ExecuteDelegate(parameter);
+        }
+    }
+}
+
+```
+# Model
+一个属性成员"WPF",它就是数据属性，的有通知功能，它改变后，会知道通知UI更新。
+```
+using System.Collections.Generic;
+using System.ComponentModel;
+using System.Runtime.CompilerServices;
+using MetroDemo.Annotations;
+
+namespace MetroDemo.Models
+{
+    public class Artist : INotifyPropertyChanged
+    {
+        private int _artistId;
+        private string _name;
+        private List<Album> _albums;
+
+        public int ArtistId
+        {
+            get { return _artistId; }
+            set
+            {
+                if (value == _artistId) return;
+                _artistId = value;
+                OnPropertyChanged();
+            }
+        }
+
+        public string Name
+        {
+            get { return _name; }
+            set
+            {
+                if (value == _name) return;
+                _name = value;
+                OnPropertyChanged();
+            }
+        }
+
+        public List<Album> Albums
+        {
+            get { return _albums; }
+            set
+            {
+                if (Equals(value, _albums)) return;
+                _albums = value;
+                OnPropertyChanged();
+            }
+        }
+
+        public event PropertyChangedEventHandler PropertyChanged;
+
+        [NotifyPropertyChangedInvocator]
+        protected virtual void OnPropertyChanged([CallerMemberName] string propertyName = null)
+        {
+            var handler = PropertyChanged;
+            if (handler != null) handler(this, new PropertyChangedEventArgs(propertyName));
+        }
+    }
+}
+```
+# View
+用户交互界面，接收用户的输入，展示系统的输出。
+# ViewModel
+封装业务逻辑，将一个或多个Model进行操作，绑定到一个或者多个View上，View中有一个关键属性DataContext，它的工作是把ViewModel对象赋值到DataContext属性，指定View的数据源就是这个ViewModel
+
+
+
 
 
