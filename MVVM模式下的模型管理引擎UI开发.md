@@ -15,6 +15,10 @@
 * 因为你知道这看似很简单的改动，却是项很繁重的体力活，原来按钮的事件处理函数全都用不了了，必须要把所有这些事件处理函数中的代码手动移动到滑动条的处理函数中，前提还必须不依赖事件参数。说不定一编译还各种错误，提示你某某控件不存在。
 * 如果用 WPF 结合 Mvvm 模式，那就是轻松加愉快了。因为你不需要移动任何代码，要做的只是重新把View和ViewModel绑定一下就可以解决了。
 
+# 代码结构
+
+![代码结构示意](https://github.com/DataComputingCenter/learnDemo/blob/master/csharp/mvvmdemo/MvvmDemo/Image/code.png)
+
 # NotifyPropertyBase类
 
 目的是绑定数据属性。这个类的作用是实现了INotifyPropertyChanged接口，WPF中类要实现这个接口，其属性成员才具备通知UI的能力
@@ -327,6 +331,14 @@ ViewModel对象赋值到DataContext属性，指定View的数据源就是这个Vi
         }
     }
 ```
+
+# 程序截图
+
+![程序截图示意](https://github.com/DataComputingCenter/learnDemo/blob/master/csharp/mvvmdemo/MvvmDemo/Image/UIdemo.png)
+
+# 源码
+[源码](https://github.com/DataComputingCenter/learnDemo/blob/master/csharp/mvvmdemo)
+
 
 
 
