@@ -19,7 +19,11 @@
 
 目的是绑定数据属性。这个类的作用是实现了INotifyPropertyChanged接口，WPF中类要实现这个接口，其属性成员才具备通知UI的能力
 ```
-public class NotifyPropertyBase : INotifyPropertyChanged
+using System.ComponentModel;
+
+namespace MvvmDemo
+{
+    public class NotifyPropertyBase : INotifyPropertyChanged
     {
         #region INotifyPropertyChanged
         public void OnPropertyChanged(string propertyName)
@@ -32,6 +36,7 @@ public class NotifyPropertyBase : INotifyPropertyChanged
         public event PropertyChangedEventHandler PropertyChanged;
         #endregion
     }
+}
 ```
 # SimpleCommand类
 目的是绑定命令属性。这个类的作用是实现了ICommand接口，WPF中实现了ICommand接口的类，才能作为命令绑定到UI。
@@ -39,7 +44,7 @@ public class NotifyPropertyBase : INotifyPropertyChanged
 using System;
 using System.Windows.Input;
 
-namespace MetroDemo.Models
+namespace MvvmDemo
 {
     public class SimpleCommand : ICommand
     {
@@ -64,6 +69,7 @@ namespace MetroDemo.Models
             if (ExecuteDelegate != null)
                 ExecuteDelegate(parameter);
         }
+
     }
 }
 
@@ -71,19 +77,40 @@ namespace MetroDemo.Models
 # Model
 一个属性成员"WPF",它就是数据属性，的有通知功能，它改变后，会知道通知UI更新。
 ```
-using System.Collections.Generic;
-using System.ComponentModel;
-using System.Runtime.CompilerServices;
-using MetroDemo.Annotations;
-
-namespace MetroDemo.Models
-{
-    public class Artist : INotifyPropertyChanged
+public class Album : NotifyPropertyBase
     {
+        private int _albumId;
+        private int _genreId;
         private int _artistId;
-        private string _name;
-        private List<Album> _albums;
+        private string _title;
+        private decimal _price;
+        private Genre _genre;
+        private Artist _artist;
 
+        public int AlbumId
+        {
+            get { return _albumId; }
+            set
+            {
+                if (value == _albumId) return;
+                _albumId = value;
+                OnPropertyChanged("AlbumId");
+            }
+        }
+
+        [DisplayName("Genre")]
+        public int GenreId
+        {
+            get { return _genreId; }
+            set
+            {
+                if (value == _genreId) return;
+                _genreId = value;
+                OnPropertyChanged("Genre");
+            }
+        }
+
+        [DisplayName("Artist")]
         public int ArtistId
         {
             get { return _artistId; }
@@ -91,47 +118,215 @@ namespace MetroDemo.Models
             {
                 if (value == _artistId) return;
                 _artistId = value;
-                OnPropertyChanged();
+                OnPropertyChanged("ArtistId");
             }
         }
 
-        public string Name
+        public string Title
         {
-            get { return _name; }
+            get { return _title; }
             set
             {
-                if (value == _name) return;
-                _name = value;
-                OnPropertyChanged();
+                if (value == _title) return;
+                _title = value;
+                OnPropertyChanged("Title");
             }
         }
 
-        public List<Album> Albums
+        public decimal Price
         {
-            get { return _albums; }
+            get { return _price; }
             set
             {
-                if (Equals(value, _albums)) return;
-                _albums = value;
-                OnPropertyChanged();
+                if (value == _price) return;
+                _price = value;
+                OnPropertyChanged("Price");
             }
         }
 
-        public event PropertyChangedEventHandler PropertyChanged;
+        [DisplayName("Album Art URL")]
+        public string AlbumArtUrl { get; set; }
 
-        [NotifyPropertyChangedInvocator]
-        protected virtual void OnPropertyChanged([CallerMemberName] string propertyName = null)
+        public virtual Genre Genre
         {
-            var handler = PropertyChanged;
-            if (handler != null) handler(this, new PropertyChangedEventArgs(propertyName));
+            get { return _genre; }
+            set
+            {
+                if (Equals(value, _genre)) return;
+                _genre = value;
+                OnPropertyChanged("Genre");
+            }
         }
+
+        public virtual Artist Artist
+        {
+            get { return _artist; }
+            set
+            {
+                if (Equals(value, _artist)) return;
+                _artist = value;
+                OnPropertyChanged("Artist");
+            }
+        }
+
     }
-}
 ```
 # View
 用户交互界面，接收用户的输入，展示系统的输出。
+```
+<Window x:Class="MvvmDemo.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:local="clr-namespace:MvvmDemo"
+        mc:Ignorable="d"
+        Title="MainWindow" Height="350" Width="525">
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+        <Menu Grid.Row="0"
+                  Margin="5"
+                  VerticalAlignment="Stretch"
+                  HorizontalAlignment="Left">
+            <MenuItem Header="File">
+            <MenuItem Command="{Binding CreateAlbum}"
+                              Header="NewAlbum" />
+            <MenuItem Command="{Binding DeleteAlbum}"
+                              Header="DeleteAlbum" />
+            </MenuItem>
+        </Menu>
+        <DataGrid x:Name="AzureDataGrid"
+                  Grid.Row="1"
+                  RenderOptions.ClearTypeHint="Enabled"
+                  TextOptions.TextFormattingMode="Display"
+                  Margin="5"
+                  ItemsSource="{Binding Path=Albums}"
+                  AutoGenerateColumns="False"
+                  SelectedItem="{Binding Path=Album}">
+            <DataGrid.Columns>
+                <DataGridTextColumn Header="Title"
+                                    Binding="{Binding Title}" />
+                <DataGridTextColumn Header="Artist"
+                                    Binding="{Binding Artist.Name}" />
+                <DataGridTextColumn Header="Genre"
+                                    Binding="{Binding Genre.Name}" />
+                <DataGridTemplateColumn Header="Price">
+                    <DataGridTemplateColumn.CellTemplate>
+                        <DataTemplate>
+                            <ProgressBar x:Name="PriceProgressBar"
+                                                       Value="{Binding Price}"
+                                                       Minimum="0"
+                                                       Maximum="20"
+                                                       Background="Transparent"
+                                                       VerticalAlignment="Center"
+                                                       Height="20"
+                                                       Margin="5 2" />
+                        </DataTemplate>
+                    </DataGridTemplateColumn.CellTemplate>
+                </DataGridTemplateColumn>
+            </DataGrid.Columns>
+        </DataGrid>
+    </Grid>
+</Window>
+
+```
 # ViewModel
 封装业务逻辑，将一个或多个Model进行操作，绑定到一个或者多个View上，View中有一个关键属性DataContext，它的工作是把ViewModel对象赋值到DataContext属性，指定View的数据源就是这个ViewModel
+```
+using System;
+using System.Collections.ObjectModel;
+using System.Linq;
+using System.Windows.Input;
+
+namespace MvvmDemo
+{
+    public class MainWindowViewModel : NotifyPropertyBase
+    {
+        private ICommand _createAlbum;
+        private ICommand _deleteAlbum;
+        public Album _album;
+        public ObservableCollection<Album> Albums
+        {
+            get
+            {
+                return SampleData.Albums;
+            }
+            set
+            {
+                SampleData.Albums = value;
+                OnPropertyChanged("Albums");
+            }
+        }
+        public Album Album
+        {
+            get
+            {
+                return _album;
+            }
+            set
+            {
+                _album = value;
+                OnPropertyChanged("Album");
+            }
+        }
+        public MainWindowViewModel()
+        {
+            SampleData.Seed();
+        }
+        public ICommand CreateAlbum
+        {
+            get
+            {
+                return this._createAlbum ?? (_createAlbum = new SimpleCommand { CanExecuteDelegate = x => true, ExecuteDelegate = x => this.CreateAlbumEvent(x) });
+
+            }
+        }
+        public ICommand DeleteAlbum
+        {
+            get
+            {
+                return this._deleteAlbum ?? (_deleteAlbum = new SimpleCommand { CanExecuteDelegate = x => true, ExecuteDelegate = x => this.DeleteAlbumEvent(x) });
+
+            }
+        }
+
+        private void DeleteAlbumEvent(object x)
+        {
+            Albums.Remove(Album);
+        }
+
+        private void CreateAlbumEvent(object x)
+        {
+            Album album = new Album { Title = "Title" + DateTime.Now.ToString("yyyyMMddHHmmss"), Genre = SampleData.Genres.First(g => g.Name == "Rock"), Price = 8.99M, Artist = SampleData.Artists.First(a => a.Name == "Men At Work"), AlbumArtUrl = "/Content/Images/placeholder.gif" };
+            this.Albums.Add(album);
+            Album = album;
+        }
+
+        // 
+    }
+}
+
+```
+ViewModel对象赋值到DataContext属性，指定View的数据源就是这个ViewModel
+
+```
+    /// <summary>
+    /// MainWindow.xaml 的交互逻辑
+    /// </summary>
+    public partial class MainWindow : Window
+    {
+        private readonly MainWindowViewModel _viewModel;
+        public MainWindow()
+        {
+            InitializeComponent();
+            _viewModel = new MainWindowViewModel();
+            this.DataContext = _viewModel;
+        }
+    }
+```
 
 
 
